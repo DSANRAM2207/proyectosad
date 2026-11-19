@@ -1,0 +1,3 @@
+dn: uid=david.sanchez,ou=usuarios,dc=dsr,dc=internal
+changetype: modify
+delete: sshPublicKey
