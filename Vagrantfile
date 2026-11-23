@@ -1,6 +1,15 @@
 N = "8" # Tu número de clase
 iniciales = "DSR"
 
+# Secretos (contraseñas): se leen del fichero .env, que NO se sube a Git
+secretos = {}
+if File.exist?(".env")
+ File.readlines(".env").each do |linea|
+ clave, valor = linea.strip.split("=", 2)
+ secretos[clave] = valor if valor && !clave.start_with?("#")
+ end
+end
+
 Vagrant.configure("2") do |config|
 
 # Definición del equipo gw
@@ -32,7 +41,11 @@ Vagrant.configure("2") do |config|
     idp.vm.box = "bento/ubuntu-24.04"
     idp.vm.hostname = "idp-#{iniciales}"
     idp.vm.network "private_network", ip: "172.3.#{N}.2", netmask: "255.255.255.0", virtualbox__intnet: "red_gestion"
-    idp.vm.provision "shell", path: "idp/provision.sh"
+    idp.vm.provision "shell", path: "idp/provision.sh", env: {
+        "DOMINIO" => "#{iniciales}.internal",
+        "ORGANIZACION" => "Empresa #{iniciales}",
+        "LDAP_ADMIN_PASS" => secretos["LDAP_ADMIN_PASS"]
+    }
     # eliminar default gw en eth0 – red NAT creada por defecto
     idp.vm.provision "shell",
         run: "always",
@@ -80,6 +93,8 @@ Vagrant.configure("2") do |config|
     empleado.vm.hostname = "empleado-#{iniciales}"
     empleado.vm.network "private_network", ip: "172.2.#{N}.100", netmask: "255.255.255.0", virtualbox__intnet: "red_lan"
     empleado.vm.provision "shell", path: "empleado/provision.sh"
+    # en el bloque de empleado:
+    empleado.vm.provision "shell", path: "comun/cliente-ldap.sh", args: ["empleado"]
     # eliminar default gw en eth0 – red NAT creada por defecto
     empleado.vm.provision "shell",
         run: "always",
@@ -125,6 +140,8 @@ Vagrant.configure("2") do |config|
     "/tmp/id_ed25519.pub"
     
     www.vm.provision "shell", path: "www/provision.sh"
+    # en el bloque de www:
+    www.vm.provision "shell", path: "comun/cliente-ldap.sh", args: ["www"]
     # eliminar default gw en eth0 – red NAT creada por defecto
     www.vm.provision "shell",
         run: "always",
