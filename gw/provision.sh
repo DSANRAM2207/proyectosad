@@ -3,6 +3,7 @@
 # N llega como argumento desde el vagrantfile
 N=$1
 
+echo "MI NUMERO --------------- $N"
 # El script se detiene si hay errores
 set -e
 export DEBIAN_FRONTEND=noninteractive
